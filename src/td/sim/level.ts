@@ -1,12 +1,12 @@
 /**
- * [INPUT]: 依赖 ./path 的 makePath/roadCells，依赖 ./data 的 EnemyKind
- * [OUTPUT]: 对外提供 Level/Wave/Group 类型与 LEVEL_1（道路、塔位、波次、装饰布局）
+ * [INPUT]: 依赖 ./path 的 makePath/nearestOnPath/roadCells，依赖 ./data 的 EnemyKind
+ * [OUTPUT]: 对外提供 Level/Wave/Group 类型与 LEVEL_1（道路、虫洞、塔位、波次、装饰与环虫洞的林子）
  * [POS]: td/sim 的关卡数据，sim.ts 读路径与波次，view/town.ts 读装饰与地形
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
 import type { EnemyKind } from './data';
-import { makePath, roadCells, type P2, type Path } from './path';
+import { makePath, nearestOnPath, roadCells, type P2, type Path } from './path';
 
 /* ──────────────────────────────────────────────────────────────────────────
  *  一个关卡 = 地形 + 一条路 + 若干塔位 + 波次 + 镇子装饰
@@ -47,6 +47,8 @@ export interface Level {
   /** 固定镜头要装下的范围：整条路、出怪点、镇门都在里面 */
   frame: Frame;
   waypoints: readonly P2[];
+  /** 虫洞门环的中心（地面坐标），敌人从它的 -x 一侧走出 */
+  portal: P2;
   path: Path;
   road: readonly [number, number][];
   slots: readonly P2[];
@@ -65,24 +67,48 @@ const g = (kind: EnemyKind, count: number, gap: number, delay = 0): Group => ({ 
 /* ──────────────────────────────────────────────────────────────────────────
  *  第一关：麦田边的小镇
  *  战场收在地图正中 14×14：16:9 上镜头约 3.1 倍，屏幕四角仍落在草地里
- *  蛮族从东北的林子出来，路折成三道横腿；两个 U 形空地各 6 格高，塔位离路 ≥ 2.6 格
+ *  蛮族从东北林子深处的虫洞里出来，路折成三道横腿；两个 U 形空地各 6 格高，塔位离路 ≥ 2.6 格
  * ────────────────────────────────────────────────────────────────────────── */
 const WAYPOINTS: readonly P2[] = [
   [29, 18], [20, 18], [20, 24], [29, 24], [29, 30], [20, 30],
 ];
+
+const PATH = makePath(WAYPOINTS);
+const SLOTS: readonly P2[] = [
+  [22.8, 21], [26.2, 21],
+  [22.8, 27], [26.2, 27],
+  [17.4, 21], [17.4, 27],
+];
+/** 虫洞立在路尽头：敌人从它背后（-x 一侧）钻出来，所以比起点偏东半格 */
+const PORTAL: P2 = [WAYPOINTS[0]![0] + 0.5, WAYPOINTS[0]![1]];
+
+/* ──────────────────────────────────────────────────────────────────────────
+ *  林子：绕虫洞的向日葵螺旋（均匀又不整齐）
+ *  留空：西侧是路与塔位、东南是镜头正对虫洞的一面；离路 ≥ 2.4、离塔位 ≥ 3
+ * ────────────────────────────────────────────────────────────────────────── */
+function forest([cx, cz]: P2, count: number): P2[] {
+  const out: P2[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.399963, r = 3 + 5.5 * Math.sqrt((i + 0.5) / count);
+    const x = Math.round((cx + r * Math.cos(a)) * 2) / 2, z = Math.round((cz + r * Math.sin(a)) * 2) / 2;
+    const [dx, dz] = [x - cx, z - cz];
+    const blocked = (dx < 0 && dz > -3.5) || (dx > 0 && dz > 0 && r < 6);
+    const crowds = nearestOnPath(PATH, x, z).gap < 2.4 || SLOTS.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 3);
+    if (!blocked && !crowds) out.push([x, z]);
+  }
+  return out;
+}
 
 export const LEVEL_1: Level = {
   name: '麦田小镇',
   seed: 1207,
   frame: { x0: 17, z0: 17, x1: 31, z1: 31 },
   waypoints: WAYPOINTS,
-  path: makePath(WAYPOINTS),
-  road: roadCells(WAYPOINTS, 1),
-  slots: [
-    [22.8, 21], [26.2, 21],
-    [22.8, 27], [26.2, 27],
-    [17.4, 21], [17.4, 27],
-  ],
+  portal: PORTAL,
+  path: PATH,
+  // 路到 x=28 为止：门口那一段是虫洞的焦土，不铺路、不围树篱
+  road: roadCells(WAYPOINTS, 1).filter(([x, z]) => x < 28 || z > 18),
+  slots: SLOTS,
   waves: [
     { groups: [g('raider', 6, 1.6)] },
     { groups: [g('raider', 8, 1.2), g('runner', 4, 0.8, 8)] },
@@ -105,7 +131,7 @@ export const LEVEL_1: Level = {
     ],
     towers: [[13, 22]],
     trees: [
-      [33, 19], [33, 14],
+      ...forest(PORTAL, 70),
       [11, 17], [10, 21], [11, 25], [9, 29], [26, 34], [28, 33], [32, 22], [32, 27],
     ],
     fields: [[9, 19, 12, 23]],

@@ -46,9 +46,11 @@ describe('decor keeps off the road', () => {
     ];
     for (const [x, z] of spots) expect(nearestOnPath(LEVEL_1.path, x, z).gap, `decor ${x},${z}`).toBeGreaterThanOrEqual(1.8);
   });
-  it('the camp at the entrance does not sit on the road', () => {
-    const [ex, ez] = LEVEL_1.waypoints[0]!;
-    expect(nearestOnPath(LEVEL_1.path, ex + 1.2, ez - 2.4).gap).toBeGreaterThanOrEqual(1.8);
+  it('the forest leaves the portal mouth open', () => {
+    const [px, pz] = LEVEL_1.portal;
+    const near = LEVEL_1.decor.trees.filter(([x, z]) => Math.hypot(x - px, z - pz) < 9);
+    expect(near.length).toBeGreaterThan(15);
+    for (const [x, z] of near) expect(Math.hypot(x - px, z - pz), `tree ${x},${z}`).toBeGreaterThanOrEqual(3);
   });
 });
 

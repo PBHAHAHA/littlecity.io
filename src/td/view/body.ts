@@ -41,6 +41,8 @@ export class Body {
   private readonly attachPiece: number;
   private readonly rig: Rig;
   private shown = true;
+  /** 额外缩放，虫洞里钻出来时从小长到 1 */
+  grow = 1;
 
   constructor(
     stage: LifeStage,
@@ -70,7 +72,7 @@ export class Body {
     tweak?.(p);
     if (this.tool) applyHold(p, this.rig, { tool: this.tool, load: null, hold: null, anchor: null });
     rigMatrices(this.look, p, local, 0, this.rig);
-    const scale = this.look.scale * this.size;
+    const scale = this.look.scale * this.size * this.grow;
     const c = Math.cos(heading) * scale, s = Math.sin(heading) * scale;
     for (let i = 0; i < 5; i++) {
       for (let col = 0; col < 4; col++) {

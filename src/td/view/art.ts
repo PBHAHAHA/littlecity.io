@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 @/gen/mesh 的 MeshBuilder/PATTERN，@/style/palette 的 PALETTE/RAMPS，@/core/mat4 的变换
- * [OUTPUT]: 对外提供 towerMesh(kind, level) → { mesh, top }、padMesh、flagMesh、campMesh、crystalMesh、arrowMesh、boltMesh、bombMesh、meteorMesh
+ * [OUTPUT]: 对外提供 towerMesh(kind, level) → { mesh, top }、padMesh、flagMesh、crystalMesh、arrowMesh、boltMesh、bombMesh、meteorMesh
  * [POS]: td/view 的美术工厂。只发三角形 + 颜色 + 图案 + 墨线组，描边/排线/纸纹全交给 Little City 的着色器
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -262,25 +262,6 @@ export function bombMesh(): MeshData {
   const b = new MeshBuilder({ ink: 'bomb' });
   b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'ball' }, () => b.lathe(sphere(0.13), { segments: 10 }));
   b.with({ color: PALETTE.trunk, ink: 'fuse' }, () => b.boxAt([0, 0.11, 0], [0.04, 0.08, 0.04]));
-  return b.build();
-}
-
-/** 出怪口的营地：两顶帐篷加一面旗，标出蛮族从林子里钻出来的地方 */
-export function campMesh(): MeshData {
-  const b = new MeshBuilder({ ink: 'camp' });
-  const tent = (x: number, color: string): void => {
-    const y = 0.46, w = 0.34, d = 0.28;
-    b.with({ color, pattern: PATTERN.cloth, ink: `tent${x}` }, () => {
-      b.tri([x - w, 0, d], [x + w, 0, d], [x, y, d]);
-      b.tri([x + w, 0, -d], [x - w, 0, -d], [x, y, -d]);
-      b.quad([x - w, 0, -d], [x - w, 0, d], [x, y, d], [x, y, -d]);
-      b.quad([x + w, 0, d], [x + w, 0, -d], [x, y, -d], [x, y, d]);
-    });
-    b.with({ color: PALETTE.wood, pattern: PATTERN.planks, ink: `tent${x}-door` }, () => b.tri([x - 0.1, 0, d + 0.02], [x + 0.1, 0, d + 0.02], [x, 0.24, d + 0.02]));
-  };
-  tent(-0.42, PALETTE.red);
-  tent(0.46, PALETTE.yellow);
-  b.at(translation(0.05, 0, -0.55), () => pennant(b, 0, 0.85, PALETTE.redDark, 'camp'));
   return b.build();
 }
 

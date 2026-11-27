@@ -6,7 +6,7 @@
 ## 成员清单
 data.ts: 平衡表，TOWERS（4 塔 × 3 级）、ENEMIES（5 种蛮族）、SPELLS（援军/火雨）、START、模型倍数（塔/小人/士兵/弓手），调数值只改这里
 codex.ts: 图鉴条目表 CODEX（5 敌人 + 弓箭手/士兵/民兵），文案在此，数值全部从 data.ts 派生
-level.ts: 关卡数据，LEVEL_1 的 frame（一屏范围）、道路折线（三道横腿）、6 个塔位（离路 ≥ 2.6 格）、10 波、地形与装饰布局
+level.ts: 关卡数据，LEVEL_1 的 frame（一屏范围）、虫洞 portal（路起点东偏半格）、环虫洞的林子 forest()（向日葵螺旋，留出西侧路与东南正面）、道路折线（三道横腿）、6 个塔位（离路 ≥ 2.6 格）、10 波、地形与装饰布局
 path.ts: 道路几何，Chaikin 平滑、累积弧长、pointAt/nearestOnPath/roadCells
 state.ts: 状态与实体类型（Enemy/Soldier/Tower/Shot/SimEvent）、createSim、mulberry32 随机
 combat.ts: 战斗规则，塔挑最远目标、弹道追踪/落点、士兵拦截、护甲/魔抗结算
