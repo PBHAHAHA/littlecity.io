@@ -1,13 +1,16 @@
 /**
- * [INPUT]: 依赖 ./icons 的 ICON，../sim 的 Sim/SPELLS/earlyBonus/stars
- * [OUTPUT]: 对外提供 createHud(root, handlers) → { update(sim, ui), toast(text), brief(onStart), end(sim) }，HudState 类型
- * [POS]: td/hud 的常驻界面：左上资源条、右上速度/暂停、左下技能、右下"开战"按钮、开场与结算卡片
+ * [INPUT]: 依赖 ./icons 的 ICON，./dom 的 h，./codex 的 createCodex，../sim 的 Sim/SPELLS/earlyBonus/stars/CodexId
+ * [OUTPUT]: 对外提供 createHud(root, handlers) → { codex, update(sim, ui), toast(text), brief(onStart), end(sim) }，HudState 类型
+ * [POS]: td/hud 的常驻界面：左上资源条、右上图鉴/速度/暂停/重开、左下技能、右下"开战"按钮、开场与结算卡片、最上层的图鉴弹窗
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
+import type { CodexId } from '../sim/codex';
 import { SPELLS, type SpellKind } from '../sim/data';
 import { earlyBonus, stars } from '../sim/sim';
 import type { Sim } from '../sim/state';
+import { createCodex } from './codex';
+import { h } from './dom';
 import { ICON } from './icons';
 
 export interface HudHandlers {
@@ -16,6 +19,10 @@ export interface HudHandlers {
   speed(): void;
   pause(): void;
   restart(): void;
+  /** 图鉴头像（PNG dataURL） */
+  portrait(id: CodexId): string;
+  /** 图鉴开/关：main 据此暂停与恢复战局 */
+  codexToggle(open: boolean): void;
 }
 
 export interface HudState {
@@ -23,13 +30,6 @@ export interface HudState {
   paused: boolean;
   armed: SpellKind | null;
 }
-
-const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  e.className = cls;
-  e.innerHTML = html;
-  return e;
-};
 
 /* ──────────────────────────────────────────────────────────────────────────
  *  每个控件 = 建一次 DOM + update 里只改文字与属性
@@ -52,18 +52,21 @@ function topBar(root: HTMLElement) {
   };
 }
 
-function controls(root: HTMLElement, hd: HudHandlers) {
+function controls(root: HTMLElement, hd: HudHandlers, openCodex: () => void) {
   const box = h('div', 'td-card td-controls');
   const speed = h('button', 'td-btn', `${ICON.fast}<span>1×</span>`);
   const pause = h('button', 'td-btn', ICON.pause);
   const again = h('button', 'td-btn', ICON.restart);
+  const book = h('button', 'td-btn', ICON.book);
   speed.title = '加速 (F)';
   pause.title = '暂停 (空格)';
   again.title = '重新开始';
+  book.title = '图鉴 (C)';
   speed.onclick = hd.speed;
   pause.onclick = hd.pause;
   again.onclick = hd.restart;
-  box.append(speed, pause, again);
+  book.onclick = openCodex;
+  box.append(book, speed, pause, again);
   root.append(box);
   return (ui: HudState): void => {
     speed.querySelector('span')!.textContent = `${ui.speed}×`;
@@ -133,13 +136,15 @@ function cardLayer(root: HTMLElement) {
 export function createHud(root: HTMLElement, hd: HudHandlers) {
   const ui = h('div', 'td-ui');
   root.append(ui);
-  const top = topBar(ui), ctl = controls(ui, hd), sp = spells(ui, hd), gate = gateButton(ui, hd), card = cardLayer(ui);
+  const top = topBar(ui), ctl = controls(ui, hd, () => codex.toggle()), sp = spells(ui, hd), gate = gateButton(ui, hd), card = cardLayer(ui);
+  const codex = createCodex(ui, { portrait: hd.portrait, toggle: hd.codexToggle }); // 最后挂载：盖住一切
   const toastEl = h('div', 'td-card td-toast');
   toastEl.hidden = true;
   ui.append(toastEl);
   let toastTimer = 0;
 
   return {
+    codex,
     update(s: Sim, state: HudState): void {
       top(s);
       ctl(state);

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./art 的网格工厂、./body 的小人、./town 的 groundY，@/life/fx 的特效池，@/life/motion/pose 的矩阵工具
  * [OUTPUT]: 对外提供 createDrawer(stage, level) → { sync(sim, dt), showRally(x, z | null), dispose }
- * [POS]: td/view 的同步器：每帧把 Sim 的扁平数据对齐成舞台上的实例（塔、小人、弹道、特效），按 id 增删
+ * [POS]: td/view 的同步器：每帧把 Sim 的扁平数据对齐成舞台上的实例（塔、小人、弹道、特效），按 id 增删；树等景物开局一次摆好
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -10,21 +10,18 @@ import type { MeshData } from '@/gen/mesh';
 import type { InstanceHandle, LifeStage, SpawnSpec } from '@/life/api';
 import { fxOf } from '@/life/fx/fx';
 import { fly, place } from '@/life/motion/pose';
-import { ENEMIES, TOWER_SCALE, UNIT_SCALE, type TowerKind } from '../sim/data';
+import { ARCHER_SCALE, ENEMIES, SOLDIER_SCALE, TOWER_SCALE, type TowerKind } from '../sim/data';
 import type { Level } from '../sim/level';
 import { isAlive, type Enemy, type Shot, type ShotKind, type Sim, type Soldier, type Tower } from '../sim/state';
 import { arrowMesh, boltMesh, bombMesh, campMesh, crystalMesh, flagMesh, meteorMesh, padMesh, towerMesh } from './art';
-import { archerBody, raiderBody, soldierBody, type Body } from './body';
+import { archerBody, raiderBody, soldierBody, TABARD, type Body } from './body';
 import { groundY } from './town';
+import { spawnTrees } from './trees';
 
 const ZERO: Mat4 = new Array<number>(16).fill(0);
 const m: Mat4 = new Array<number>(16).fill(0);
 /** 小人"一拍两画"：与 Little City 镇民同样的手绘节奏 */
 const DRAW_RATE = 15;
-const SOLDIER_SCALE = 1.45 * UNIT_SCALE;
-const ARCHER_SCALE = 1.25 * UNIT_SCALE;
-const TABARD = '#6d8ccf';
-
 const SMOKE: SpawnSpec[] = [0, 1, 2, 3].map((look) => ({ actor: 'puff', variant: 'smoke', params: { look } }));
 const DUST: SpawnSpec[] = [0, 1, 2, 3].map((look) => ({ actor: 'puff', variant: 'dust', params: { look } }));
 const POP: SpawnSpec[] = [0, 1, 2, 3].map((look) => ({ actor: 'puff', variant: 'pop', params: { look } }));
@@ -58,8 +55,10 @@ export function createDrawer(stage: LifeStage, level: Level): Drawer {
   const y0 = groundY();
   const pad = padMesh();
   const pads = level.slots.map(([x, z]) => stage.spawnMesh(pad, place(x, y0, z, 0.3, TOWER_SCALE, TOWER_SCALE, TOWER_SCALE)));
+  // 营地放在出怪口的东北侧，离路面留出草地，不压在路上
   const [ex, ez] = level.waypoints[0]!;
-  const camp = stage.spawnMesh(campMesh(), place(ex - 1.8, y0, ez - 0.4, 0.5, 1.5, 1.5, 1.5));
+  const camp = stage.spawnMesh(campMesh(), place(ex + 1.2, y0, ez - 2.4, 0.5, 1.5, 1.5, 1.5));
+  const trees = spawnTrees(stage, level);
   const towers = new Map<number, DrawnTower>();
   const enemies = new Map<number, { body: Body; phase: number }>();
   const soldiers = new Map<number, { body: Body; phase: number }>();
@@ -181,7 +180,9 @@ export function createDrawer(stage: LifeStage, level: Level): Drawer {
     };
     const [x, y, z] = at(u), [nx, ny, nz] = at(u + 0.02);
     const yaw = Math.atan2(nx - x, nz - z), pitch = Math.atan2(ny - y, Math.hypot(nx - x, nz - z));
-    h.setMatrix(p.kind === 'meteor' ? place(x, y0 + y, z, 0, 1, 1, 1, m) : fly(x, y0 + y, z, yaw, pitch, clock * 6, 1, m));
+    // 箭不滚转：羽翎让它始终头朝前；炮弹和法球才随时间转
+    if (p.kind === 'meteor') h.setMatrix(place(x, y0 + y, z, 0, 1, 1, 1, m));
+    else h.setMatrix(fly(x, y0 + y, z, yaw, pitch, p.kind === 'arrow' ? 0 : clock * 6, 1, m));
   }
 
   function syncShots(sim: Sim): void {
@@ -239,7 +240,7 @@ export function createDrawer(stage: LifeStage, level: Level): Drawer {
     dispose() {
       for (const d of towers.values()) dropTower(d);
       for (const r of [...enemies.values(), ...soldiers.values()]) r.body.release();
-      for (const h of [...pads, camp, ...[...shots.values()].map((r) => r.h), ...Object.values(idleShots).flat(), rally]) h.release();
+      for (const h of [...pads, camp, ...trees, ...[...shots.values()].map((r) => r.h), ...Object.values(idleShots).flat(), rally]) h.release();
     },
   };
 }

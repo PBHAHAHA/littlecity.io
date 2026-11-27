@@ -221,11 +221,34 @@ export function crystalMesh(level: number): MeshData {
 }
 
 /** 箭：沿 +z，原点在箭身中点 */
+/* ──────────────────────────────────────────────────────────────────────────
+ *  箭：沿 +Z 指向飞行方向（fly 的 yaw/pitch 已对准轨迹切线，飞行中不滚转）
+ *  杆是车床件（Y 轴截面转到 +Z），箭头四面金属锥，尾部三根羽翎 + 箭尾
+ * ────────────────────────────────────────────────────────────────────────── */
 export function arrowMesh(): MeshData {
   const b = new MeshBuilder({ ink: 'arrow' });
-  b.with({ color: PALETTE.wood, ink: 'shaft' }, () => b.boxAt([0, -0.015, 0], [0.03, 0.03, 0.42]));
-  b.with({ color: PALETTE.metal, ink: 'shaft' }, () => b.boxAt([0, -0.025, 0.24], [0.05, 0.05, 0.07]));
-  b.with({ color: PALETTE.white, ink: 'fletch' }, () => b.boxAt([0, -0.035, -0.18], [0.09, 0.07, 0.08]));
+  b.at(rotationX(Math.PI / 2), () =>
+    b.with({ color: PALETTE.wood, pattern: PATTERN.bark, ink: 'shaft' }, () => b.lathe([[0.022, -0.26], [0.022, 0.2]], { segments: 6, capTop: true })),
+  );
+  // 箭头：四面锥，每个面的绕序朝外
+  const h = 0.035, zb = 0.2, zt = 0.34;
+  const ring: [number, number, number][] = [[h, 0, zb], [0, h, zb], [-h, 0, zb], [0, -h, zb]];
+  b.with({ color: PALETTE.metal, pattern: PATTERN.metal, ink: 'head' }, () => {
+    for (let i = 0; i < 4; i++) b.tri(ring[i]!, ring[(i + 1) % 4]!, [0, 0, zt]);
+  });
+  // 羽翎：三片三角形，贴着杆，两面都画，绕杆 120° 分布
+  for (let k = 0; k < 3; k++) {
+    const a = (k * 2 * Math.PI) / 3 + Math.PI / 2;
+    const [cx, cy] = [Math.cos(a), Math.sin(a)];
+    const A: [number, number, number] = [cx * 0.02, cy * 0.02, -0.17];
+    const B: [number, number, number] = [cx * 0.02, cy * 0.02, -0.31];
+    const C: [number, number, number] = [cx * 0.085, cy * 0.085, -0.31];
+    b.with({ color: PALETTE.white, ink: 'fletch' }, () => {
+      b.tri(A, B, C);
+      b.tri(A, C, B);
+    });
+  }
+  b.with({ color: PALETTE.trunk, ink: 'nock' }, () => b.boxAt([0, -0.025, -0.33], [0.04, 0.05, 0.03]));
   return b.build();
 }
 

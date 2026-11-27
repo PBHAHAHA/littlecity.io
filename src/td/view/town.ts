@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 @/scenario/builder 的 TerrainBuilder/TownBuilder，@/world/world 的 emptyWorld，@/core/grid 的尺寸
  * [OUTPUT]: 对外提供 buildTown(level) → { world, terrain }，groundY 地面高度
- * [POS]: td/view 的场景生成器，把关卡数据翻译成 Little City 引擎能解析的世界（地形、路、房子、树）
+ * [POS]: td/view 的场景生成器，把关卡数据翻译成 Little City 引擎能解析的世界（地形、路、房子、塔、风车）；树由 ./trees 单独摆放
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -46,6 +46,5 @@ export function buildTown(level: Level): { world: World; terrain: Terrain } {
   for (const h of d.houses) tryDo(() => b.house(h.x, h.z, { floors: h.floors, w: h.w ?? 1, d: h.d ?? 1, color: h.color }));
   for (const [x, z] of d.towers) tryDo(() => b.tower(x, z, { floors: 3 }));
   for (const [x, z] of d.windmills) tryDo(() => b.stack('windmill', x, z, { floors: 2 }));
-  for (const [x, z] of d.trees) tryDo(() => b.put('tree', x, z));
   return { world: b.world, terrain };
 }

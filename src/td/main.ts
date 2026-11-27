@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 @/render/index 的 createTownView，@/life 的 signals/runtime/season，@/resolve 的解析器，./sim、./view、./hud 全部
+ * [INPUT]: 依赖 @/render/index 的 createTownView，@/life 的 signals/runtime/season，@/resolve 的解析器，./sim、./view（含 portrait 头像烘焙）、./hud 全部
  * [OUTPUT]: 无导出；td.html 的入口脚本，启动整局游戏
  * [POS]: td 模块的总控：关卡 → 引擎世界 → 每帧 sim.step → drawer.sync → view.render → overlay/hud
  *        玩家输入在这里被翻译成 sim 命令；交互模式（选塔位/设集结/放技能）也只在这里
@@ -21,6 +21,7 @@ import { createSim, type Sim } from './sim/state';
 import { bindTap, frameCamera, groundAt } from './view/camera';
 import { createDrawer, type Drawer } from './view/draw';
 import { createOverlay, type Ring } from './view/overlay';
+import { createPortraits } from './view/portrait';
 import { buildTown, groundY } from './view/town';
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -55,12 +56,20 @@ let speed = 1;
 let paused = true;
 let ended = false;
 
+// 图鉴：开着时战局暂停，关掉时只恢复"被它暂停的"那一次
+let codexHeld = false;
+const portrait = createPortraits({ view, stage: view.stage, signals, canvas, restore: resize });
 const hud = createHud(document.body, {
   callWave: () => callWave(sim),
   spell: (k) => arm(k),
   speed: () => (speed = speed === 1 ? 2 : 1),
   pause: () => (paused = !paused),
   restart,
+  portrait,
+  codexToggle: (open) => {
+    if (open) [codexHeld, paused] = [!paused, true];
+    else if (codexHeld) [codexHeld, paused] = [false, false];
+  },
 });
 const menu = createMenu(document.body, {
   build: (kind) => act(build(sim, slotOf(), kind), '金币不够'),
@@ -118,7 +127,9 @@ canvas.addEventListener('contextmenu', (ev) => {
   mode = { k: 'idle' };
 });
 addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape') mode = { k: 'idle' };
+  if (hud.codex.isOpen) return; // 图鉴开着：只有它自己的 Esc 起作用
+  if (ev.key === 'c' || ev.key === 'C') hud.codex.toggle();
+  else if (ev.key === 'Escape') mode = { k: 'idle' };
   else if (ev.key === ' ') paused = !paused;
   else if (ev.key === 'f' || ev.key === 'F') speed = speed === 1 ? 2 : 1;
   else if (ev.key === '1') arm('reinforce');

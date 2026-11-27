@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 无依赖，纯数据
- * [OUTPUT]: 对外提供 TowerKind/EnemyKind 类型、TOWERS/ENEMIES/SPELLS 数值表、TOWER_SCALE/UNIT_SCALE 画面比例、towerSpent 投入计算
+ * [OUTPUT]: 对外提供 TowerKind/EnemyKind 类型、TOWERS/ENEMIES/SPELLS 数值表、TOWER_SCALE/UNIT_SCALE/SOLDIER_SCALE/ARCHER_SCALE 画面比例、towerSpent 投入计算
  * [POS]: td/sim 的平衡表，sim.ts 与 hud 只读这里的数字，调平衡只改此文件
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -79,6 +79,9 @@ export const TOWERS: Readonly<Record<TowerKind, TowerInfo>> = {
 export const TOWER_SCALE = 1.3;
 /** 敌人和士兵相对镇民的额外放大 */
 export const UNIT_SCALE = 1.2;
+/** 兵营士兵与塔顶弓手的模型倍数（图鉴头像与战场共用，保证同一个人） */
+export const SOLDIER_SCALE = 1.45 * UNIT_SCALE;
+export const ARCHER_SCALE = 1.25 * UNIT_SCALE;
 
 export const TOWER_ORDER: readonly TowerKind[] = ['archer', 'barracks', 'mage', 'artillery'];
 export const SELL_RATE = 0.6;
@@ -108,11 +111,11 @@ export interface EnemyInfo {
 }
 
 export const ENEMIES: Readonly<Record<EnemyKind, EnemyInfo>> = {
-  raider: { name: '突袭者', hp: 40, speed: 1.22, armor: 0, resist: 0, gold: 9, lives: 1, dmg: [1, 4], scale: 1.8, costume: 'raider-1', gear: true },
-  runner: { name: '飞毛腿', hp: 26, speed: 2.12, armor: 0, resist: 0, gold: 7, lives: 1, dmg: [1, 3], scale: 1.62, costume: 'raider-5', gear: false },
-  brute: { name: '重斧蛮兵', hp: 170, speed: 0.8, armor: 0.55, resist: 0, gold: 22, lives: 2, dmg: [6, 10], scale: 2.28, costume: 'raider-4', gear: true },
-  shaman: { name: '火把萨满', hp: 85, speed: 1.06, armor: 0, resist: 0.6, gold: 16, lives: 1, dmg: [3, 6], scale: 1.86, costume: 'raider-0', gear: true },
-  chief: { name: '蛮族酋长', hp: 1300, speed: 0.62, armor: 0.3, resist: 0.3, gold: 160, lives: 10, dmg: [18, 28], scale: 3.12, costume: 'chief', gear: true },
+  raider: { name: '突袭者', hp: 40, speed: 0.77, armor: 0, resist: 0, gold: 9, lives: 1, dmg: [1, 4], scale: 1.8, costume: 'raider-1', gear: true },
+  runner: { name: '飞毛腿', hp: 26, speed: 1.3, armor: 0, resist: 0, gold: 7, lives: 1, dmg: [1, 3], scale: 1.62, costume: 'raider-5', gear: false },
+  brute: { name: '重斧蛮兵', hp: 170, speed: 0.5, armor: 0.55, resist: 0, gold: 22, lives: 2, dmg: [6, 10], scale: 2.28, costume: 'raider-4', gear: true },
+  shaman: { name: '火把萨满', hp: 85, speed: 0.66, armor: 0, resist: 0.6, gold: 16, lives: 1, dmg: [3, 6], scale: 1.86, costume: 'raider-0', gear: true },
+  chief: { name: '蛮族酋长', hp: 1300, speed: 0.4, armor: 0.3, resist: 0.3, gold: 160, lives: 10, dmg: [18, 28], scale: 3.12, costume: 'chief', gear: true },
 };
 
 /* ──────────────────────────────────────────────────────────────────────────

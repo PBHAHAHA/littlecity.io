@@ -1,12 +1,13 @@
 /**
- * [INPUT]: 依赖 ./sim、./state、./level、./data、./path
- * [OUTPUT]: 单元测试：路径几何、经济命令、关卡可输可赢
+ * [INPUT]: 依赖 ./sim、./state、./level、./data、./path、./codex
+ * [OUTPUT]: 单元测试：路径几何、经济命令、关卡可输可赢、图鉴覆盖全部角色
  * [POS]: td/sim 的回归网。关卡平衡改动后跑它：空防必输，合理布防必赢
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
 import { describe, expect, it } from 'vitest';
-import { TOWERS, towerSpent, type TowerKind } from './data';
+import { CODEX } from './codex';
+import { ENEMIES, TOWERS, towerSpent, type TowerKind } from './data';
 import { LEVEL_1 } from './level';
 import { makePath, nearestOnPath, pointAt } from './path';
 import { build, callWave, sell, step, upgrade } from './sim';
@@ -28,7 +29,26 @@ describe('path', () => {
     expect(nearestOnPath(p, 4, 2).gap).toBeCloseTo(2);
   });
   it('every slot sits off the road', () => {
-    for (const [x, z] of LEVEL_1.slots) expect(nearestOnPath(LEVEL_1.path, x, z).gap, `slot ${x},${z}`).toBeGreaterThan(1.8);
+    // 圆盘半径约 1.07 + 路半宽 1，再留草地：塔位离路中心至少 2.6 格
+    for (const [x, z] of LEVEL_1.slots) expect(nearestOnPath(LEVEL_1.path, x, z).gap, `slot ${x},${z}`).toBeGreaterThanOrEqual(2.6);
+  });
+});
+
+describe('decor keeps off the road', () => {
+  // 树、房子、塔、风车的中心离路至少 1.8 格（路半宽 1 + 装饰半径）
+  it('trees, houses (by footprint centre), towers and windmills', () => {
+    const d = LEVEL_1.decor;
+    const spots = [
+      ...d.trees,
+      ...d.houses.map((h) => [h.x + (h.w ?? 1) / 2, h.z + (h.d ?? 1) / 2] as const),
+      ...d.towers,
+      ...d.windmills,
+    ];
+    for (const [x, z] of spots) expect(nearestOnPath(LEVEL_1.path, x, z).gap, `decor ${x},${z}`).toBeGreaterThanOrEqual(1.8);
+  });
+  it('the camp at the entrance does not sit on the road', () => {
+    const [ex, ez] = LEVEL_1.waypoints[0]!;
+    expect(nearestOnPath(LEVEL_1.path, ex + 1.2, ez - 2.4).gap).toBeGreaterThanOrEqual(1.8);
   });
 });
 
@@ -61,7 +81,7 @@ describe('level 1 balance', () => {
 
   it('a sensible build wins', () => {
     const s = createSim(LEVEL_1);
-    const plan: [number, TowerKind][] = [[0, 'barracks'], [1, 'archer'], [2, 'artillery'], [3, 'mage'], [4, 'archer'], [5, 'barracks'], [6, 'mage'], [7, 'artillery'], [8, 'archer'], [9, 'mage']];
+    const plan: [number, TowerKind][] = [[0, 'barracks'], [1, 'archer'], [2, 'artillery'], [3, 'mage'], [4, 'archer'], [5, 'mage']];
     const spend = (x: Sim): void => {
       if (x.gold < 60) return;
       const built = plan.filter(([slot]) => x.towers[slot]).length;
@@ -85,5 +105,15 @@ describe('level 1 balance', () => {
     // 不用技能的机器人约剩一半生命：人类靠技能和集结点才能拿三星
     expect(s.lives, 'remaining lives').toBeGreaterThanOrEqual(5);
     expect(s.lives, 'remaining lives').toBeLessThan(18);
+  });
+});
+
+describe('codex', () => {
+  it('lists every enemy once, plus the three friendly units, each with stats', () => {
+    const ids = CODEX.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const kind of Object.keys(ENEMIES)) expect(ids, `enemy ${kind}`).toContain(kind);
+    for (const id of ['archer', 'soldier', 'militia']) expect(ids, `ally ${id}`).toContain(id);
+    for (const c of CODEX) expect(c.stats.length, c.id).toBeGreaterThan(2);
   });
 });
