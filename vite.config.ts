@@ -18,6 +18,8 @@ export default defineConfig({
         gallery: fileURLToPath(new URL('./gallery/index.html', import.meta.url)),
         // Moving in from the old address, yaoderek.github.io/littlecity (src/app/move.ts).
         move: fileURLToPath(new URL('./move.html', import.meta.url)),
+        // 小城守卫战：塔防玩法（src/td）。
+        td: fileURLToPath(new URL('./td.html', import.meta.url)),
       },
     },
   },

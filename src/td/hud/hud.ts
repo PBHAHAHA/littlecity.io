@@ -1,0 +1,179 @@
+/**
+ * [INPUT]: 依赖 ./icons 的 ICON，../sim 的 Sim/SPELLS/earlyBonus/stars
+ * [OUTPUT]: 对外提供 createHud(root, handlers) → { update(sim, ui), toast(text), brief(onStart), end(sim) }，HudState 类型
+ * [POS]: td/hud 的常驻界面：左上资源条、右上速度/暂停、左下技能、入口处"开战"按钮、开场与结算卡片
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
+
+import { SPELLS, type SpellKind } from '../sim/data';
+import { earlyBonus, stars } from '../sim/sim';
+import type { Sim } from '../sim/state';
+import { ICON } from './icons';
+
+export interface HudHandlers {
+  callWave(): void;
+  spell(kind: SpellKind): void;
+  speed(): void;
+  pause(): void;
+  restart(): void;
+}
+
+export interface HudState {
+  speed: number;
+  paused: boolean;
+  armed: SpellKind | null;
+  /** 入口在屏幕上的位置；null 表示不显示开战按钮 */
+  gate: readonly [number, number] | null;
+}
+
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.innerHTML = html;
+  return e;
+};
+
+/* ──────────────────────────────────────────────────────────────────────────
+ *  每个控件 = 建一次 DOM + update 里只改文字与属性
+ * ────────────────────────────────────────────────────────────────────────── */
+function topBar(root: HTMLElement) {
+  const bar = h('div', 'td-card td-top');
+  const lives = h('span', 'td-stat', `${ICON.heart}<b></b>`);
+  const gold = h('span', 'td-stat', `${ICON.coin}<b></b>`);
+  const wave = h('span', 'td-stat', `${ICON.skull}<b></b>`);
+  bar.append(lives, gold, wave);
+  root.append(bar);
+  const set = (el: HTMLElement, v: string): void => {
+    const b = el.querySelector('b')!;
+    if (b.textContent !== v) b.textContent = v;
+  };
+  return (s: Sim): void => {
+    set(lives, String(s.lives));
+    set(gold, String(Math.floor(s.gold)));
+    set(wave, `第 ${Math.min(s.wave, s.level.waves.length)} / ${s.level.waves.length} 波`);
+  };
+}
+
+function controls(root: HTMLElement, hd: HudHandlers) {
+  const box = h('div', 'td-card td-controls');
+  const speed = h('button', 'td-btn', `${ICON.fast}<span>1×</span>`);
+  const pause = h('button', 'td-btn', ICON.pause);
+  const again = h('button', 'td-btn', ICON.restart);
+  speed.title = '加速 (F)';
+  pause.title = '暂停 (空格)';
+  again.title = '重新开始';
+  speed.onclick = hd.speed;
+  pause.onclick = hd.pause;
+  again.onclick = hd.restart;
+  box.append(speed, pause, again);
+  root.append(box);
+  return (ui: HudState): void => {
+    speed.querySelector('span')!.textContent = `${ui.speed}×`;
+    pause.innerHTML = ui.paused ? ICON.play : ICON.pause;
+  };
+}
+
+function spells(root: HTMLElement, hd: HudHandlers) {
+  const box = h('div', 'td-spells');
+  const kinds: SpellKind[] = ['reinforce', 'meteor'];
+  const btns = kinds.map((k, i) => {
+    const b = h('button', 'td-card td-spell', `${ICON[k]}<i class="td-cd"></i><span>${SPELLS[k].name}<kbd>${i + 1}</kbd></span>`);
+    b.title = SPELLS[k].blurb;
+    b.onclick = () => hd.spell(k);
+    box.append(b);
+    return b;
+  });
+  root.append(box);
+  return (s: Sim, ui: HudState): void => {
+    kinds.forEach((k, i) => {
+      const b = btns[i]!, left = s.cooldown[k] / SPELLS[k].cooldown;
+      b.classList.toggle('armed', ui.armed === k);
+      b.classList.toggle('cooling', left > 0);
+      (b.querySelector('.td-cd') as HTMLElement).style.setProperty('--left', String(left));
+    });
+  };
+}
+
+function gateButton(root: HTMLElement, hd: HudHandlers) {
+  const b = h('button', 'td-gate', `${ICON.skull}<span></span>`);
+  b.onclick = (ev) => {
+    ev.stopPropagation();
+    hd.callWave();
+  };
+  b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  root.append(b);
+  return (s: Sim, ui: HudState): void => {
+    const ready = s.status === 'play' && s.wave < s.level.waves.length && s.queue.length === 0;
+    b.hidden = !ready || !ui.gate;
+    if (b.hidden || !ui.gate) return;
+    const W = innerWidth, H = innerHeight;
+    b.style.left = `${Math.min(W - 90, Math.max(90, ui.gate[0]))}px`;
+    b.style.top = `${Math.min(H - 130, Math.max(130, ui.gate[1]))}px`;
+    const bonus = earlyBonus(s);
+    const text = s.wave === 0 ? '开战！' : `下一波 ${Math.ceil(s.waveTimer)}s · +${bonus}`;
+    const span = b.querySelector('span')!;
+    if (span.textContent !== text) span.textContent = text;
+  };
+}
+
+function cardLayer(root: HTMLElement) {
+  const veil = h('div', 'td-veil');
+  veil.hidden = true;
+  root.append(veil);
+  return (html: string, button: string, onClick: () => void): void => {
+    veil.replaceChildren();
+    const card = h('div', 'td-card td-dialog', html);
+    const go = h('button', 'td-btn td-go', button);
+    go.onclick = () => {
+      veil.hidden = true;
+      onClick();
+    };
+    card.append(go);
+    veil.append(card);
+    veil.hidden = false;
+  };
+}
+
+export function createHud(root: HTMLElement, hd: HudHandlers) {
+  const ui = h('div', 'td-ui');
+  root.append(ui);
+  const top = topBar(ui), ctl = controls(ui, hd), sp = spells(ui, hd), gate = gateButton(ui, hd), card = cardLayer(ui);
+  const toastEl = h('div', 'td-card td-toast');
+  toastEl.hidden = true;
+  ui.append(toastEl);
+  let toastTimer = 0;
+
+  return {
+    update(s: Sim, state: HudState): void {
+      top(s);
+      ctl(state);
+      sp(s, state);
+      gate(s, state);
+    },
+    toast(text: string): void {
+      toastEl.textContent = text;
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => (toastEl.hidden = true), 1800);
+    },
+    brief(s: Sim, onStart: () => void): void {
+      card(
+        `<h1>小城守卫战</h1><h2>${s.level.name}</h2><p>蛮族从东北的林子里杀来了！<br>在路边的空地上造塔，守住镇子。</p>
+         <ul><li>点空地：建造弓箭塔 / 兵营 / 法师塔 / 炮台</li><li>点塔：升级、出售、设置集结点</li><li>画面固定，整条路都在屏幕里 · 空格暂停 · F 加速 · 1/2 技能</li></ul>`,
+        '开始防守',
+        onStart,
+      );
+    },
+    end(s: Sim, onAgain: () => void): void {
+      const n = stars(s);
+      const starRow = [0, 1, 2].map((i) => `<span class="td-star${i < n ? ' on' : ''}">${ICON.star}</span>`).join('');
+      card(
+        s.status === 'won' ? `<h1>胜利！</h1><div class="td-stars">${starRow}</div><p>剩余生命 ${s.lives}，镇子保住了。</p>` : `<h1>镇子失守</h1><p>蛮族冲进了镇子……再试一次？</p>`,
+        '再来一局',
+        onAgain,
+      );
+    },
+  };
+}
+
+export type Hud = ReturnType<typeof createHud>;

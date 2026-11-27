@@ -20,7 +20,7 @@ const LAYERS = [
   ['scenario', 'guide'],
   ['gen', 'parts'],
   ['life', 'render', 'fly'],
-  ['ui', 'app'],
+  ['ui', 'app', 'td'],
 ];
 
 const PURE = ['core', 'terrain', 'resolve', 'rules', 'townmaker', 'gen', 'parts', 'scenario', 'guide'];
