@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./icons 的 ICON，../sim 的 Sim/SPELLS/earlyBonus/stars
  * [OUTPUT]: 对外提供 createHud(root, handlers) → { update(sim, ui), toast(text), brief(onStart), end(sim) }，HudState 类型
- * [POS]: td/hud 的常驻界面：左上资源条、右上速度/暂停、左下技能、入口处"开战"按钮、开场与结算卡片
+ * [POS]: td/hud 的常驻界面：左上资源条、右上速度/暂停、左下技能、右下"开战"按钮、开场与结算卡片
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -22,8 +22,6 @@ export interface HudState {
   speed: number;
   paused: boolean;
   armed: SpellKind | null;
-  /** 入口在屏幕上的位置；null 表示不显示开战按钮 */
-  gate: readonly [number, number] | null;
 }
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] => {
@@ -94,6 +92,7 @@ function spells(root: HTMLElement, hd: HudHandlers) {
   };
 }
 
+/** 开战按钮钉在右下角，永远不压在战场上；只在可以开下一波时出现 */
 function gateButton(root: HTMLElement, hd: HudHandlers) {
   const b = h('button', 'td-gate', `${ICON.skull}<span></span>`);
   b.onclick = (ev) => {
@@ -102,13 +101,10 @@ function gateButton(root: HTMLElement, hd: HudHandlers) {
   };
   b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   root.append(b);
-  return (s: Sim, ui: HudState): void => {
+  return (s: Sim): void => {
     const ready = s.status === 'play' && s.wave < s.level.waves.length && s.queue.length === 0;
-    b.hidden = !ready || !ui.gate;
-    if (b.hidden || !ui.gate) return;
-    const W = innerWidth, H = innerHeight;
-    b.style.left = `${Math.min(W - 90, Math.max(90, ui.gate[0]))}px`;
-    b.style.top = `${Math.min(H - 130, Math.max(130, ui.gate[1]))}px`;
+    b.hidden = !ready;
+    if (b.hidden) return;
     const bonus = earlyBonus(s);
     const text = s.wave === 0 ? '开战！' : `下一波 ${Math.ceil(s.waveTimer)}s · +${bonus}`;
     const span = b.querySelector('span')!;
@@ -148,7 +144,7 @@ export function createHud(root: HTMLElement, hd: HudHandlers) {
       top(s);
       ctl(state);
       sp(s, state);
-      gate(s, state);
+      gate(s);
     },
     toast(text: string): void {
       toastEl.textContent = text;

@@ -12,11 +12,10 @@ import { applyCalendar } from '@/life/season';
 import { createSignals } from '@/life/signals';
 import { createTownView } from '@/render/index';
 import { resolveDressing, resolveShape } from '@/resolve/index';
-import { createHud, type HudState } from './hud/hud';
+import { createHud } from './hud/hud';
 import { createMenu, type MenuHover } from './hud/menu';
 import { SPELLS, TOWERS, type SpellKind } from './sim/data';
 import { LEVEL_1 } from './sim/level';
-import { pointAt } from './sim/path';
 import { build, callWave, canRally, cast, sell, setRally, step, upgrade } from './sim/sim';
 import { createSim, type Sim } from './sim/state';
 import { bindTap, frameCamera, groundAt } from './view/camera';
@@ -191,9 +190,7 @@ function frame(now: number): void {
   view.render(signals);
   overlay.draw(sim, rings(), dt);
   syncMenu();
-  const start = pointAt(level.path, 6);
-  const gate: HudState['gate'] = view.worldToScreen([start.x, groundY() + 1, start.z]);
-  hud.update(sim, { speed, paused, armed: mode.k === 'spell' ? mode.spell : null, gate });
+  hud.update(sim, { speed, paused, armed: mode.k === 'spell' ? mode.spell : null });
   if (sim.status !== 'play' && !ended) {
     ended = true;
     hud.end(sim, restart);

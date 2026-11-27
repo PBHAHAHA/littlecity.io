@@ -65,9 +65,9 @@ body { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; 
 .td-spell.cooling { cursor: default; }
 .td-spell.cooling svg { opacity: 0.45; }
 
-/* ── 入口的开战按钮 ───────────────────────────────────────────────────── */
+/* ── 右下的开战按钮（钉在角落，不压战场）──────────────────────────────── */
 .td-gate {
-  position: absolute; transform: translate(-50%, -50%); appearance: none; cursor: pointer;
+  position: absolute; right: 16px; bottom: 16px; appearance: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 2px; font: 700 13px var(--font); color: var(--ink); white-space: nowrap;
   background: var(--card); border: 2px solid var(--ink); padding: 6px 12px 5px;
   border-radius: 20px 18px 22px 16px / 18px 22px 16px 20px; box-shadow: 2px 3px 0 var(--shadow);
@@ -75,7 +75,7 @@ body { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; 
 }
 .td-gate svg { width: 34px; height: 34px; }
 .td-gate:hover { background: var(--pick); }
-@keyframes td-bob { 50% { transform: translate(-50%, calc(-50% - 5px)); } }
+@keyframes td-bob { 50% { transform: translateY(-4px); } }
 
 /* ── 径向菜单 ─────────────────────────────────────────────────────────── */
 .td-menu { position: fixed; width: 0; height: 0; z-index: 12; pointer-events: none; }
