@@ -15,8 +15,8 @@ declare module 'vitest' {
 
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const server = await startServer();
-  // Warm the module graph once (index.html and the modules it pulls in are transformed on first request).
-  await fetch(server.url + '/').catch(() => undefined);
+  // Warm the module graph once (city.html and the modules it pulls in are transformed on first request).
+  await fetch(server.url + '/city.html').catch(() => undefined);
   project.provide('lcServerUrl', server.url);
   return () => server.close();
 }

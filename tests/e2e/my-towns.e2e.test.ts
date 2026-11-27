@@ -86,7 +86,7 @@ describe('My towns', () => {
   });
 
   test('a saved town this version cannot read is kept in My towns and never written over', async () => {
-    const { page, errors } = await app.open('/');
+    const { page, errors } = await app.open('/city.html');
     await page.waitForFunction('window.__lc !== undefined');
     const garbage = 'LC' + 'z'.repeat(40);
     // Let the first page's own autosave of its bare island land first, then plant the unreadable town.

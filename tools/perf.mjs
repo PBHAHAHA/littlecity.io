@@ -3,7 +3,7 @@
 // node tools/perf.mjs [scenario ...] [--seconds 20] [--size 1280x800] [--scale 2] [--query "weather=rain"]
 //                     [--play house|pan|orbit] [--click-ms 700] [--profile] [--worst 4] [--depth 16] [--incl 40] [--passes] [--gl] [--heap] [--url http://...] [--swallow posthog] [--top 25] [--vsync] [--windows 4] [--json out.json] [--cpu 6] [--angle swiftshader] [--phone]
 //
-// The real game page (index.html, the frame loop in src/app/main.ts) with a scenario open, played for
+// The real city page (city.html, the frame loop in src/app/main.ts) with a scenario open, played for
 // some seconds with the display's frame-rate cap taken off, so the numbers show how long a frame
 // really takes (`npm run bench` draws a town at rest through the shot page: no crowd, no interface).
 //
@@ -139,7 +139,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e?.stack ?? e)));
     const q = [name === 'fresh' ? '' : `scenario=${name}`, flags.query ? String(flags.query) : ''].filter(Boolean).join('&');
-    await page.goto(`${server.url}/index.html${q ? `?${q}` : ''}`, { waitUntil: 'load' });
+    await page.goto(`${server.url}/city.html${q ? `?${q}` : ''}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__lc !== undefined, null, { timeout: 120_000 });
     // Let the dressing arrive and the shaders compile before anything is counted.
     await page.waitForTimeout(Number(flags.warm ?? 4000));

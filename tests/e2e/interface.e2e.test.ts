@@ -92,7 +92,7 @@ async function shareLinkOf(page: Page): Promise<string> {
     ? await page.inputValue('[data-ui="link-box"] input')
     : await js<string>(page, 'navigator.clipboard.readText()');
   expect(link).toContain('#t=');
-  return link.slice(link.indexOf('/#t='));
+  return '/city.html' + link.slice(link.indexOf('#t='));
 }
 
 // Real multi-touch through the DevTools protocol.
@@ -535,7 +535,7 @@ describe('desktop: mouse and keys', () => {
 
     // Autosave: 500 ms after the edit the town is stored, and a plain reload restores it.
     await page.waitForTimeout(800);
-    await page.goto(app.url + '/');
+    await page.goto(app.url + '/city.html');
     await page.waitForFunction('window.__lc !== undefined && window.__lc.ui !== null');
     expect(await js(page, 'window.__lc.world().seed')).toBe(4);
     expect(await count(page)).toBe(blocks);
@@ -559,7 +559,7 @@ describe('desktop: mouse and keys', () => {
     expect(await js(page, 'location.hash')).toBe('');
 
     // A link that cannot be read: a plain message, the saved town untouched, no exception.
-    await page.goto(app.url + '/#t=this-is-not-a-town');
+    await page.goto(app.url + '/city.html#t=this-is-not-a-town');
     await page.reload();
     await page.waitForFunction('window.__lc !== undefined && window.__lc.ui !== null');
     await page.waitForSelector('[data-ui="toast"]');

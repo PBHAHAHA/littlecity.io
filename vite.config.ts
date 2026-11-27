@@ -14,12 +14,13 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       input: {
-        app: fileURLToPath(new URL('./index.html', import.meta.url)),
+        // 根路径 / 是小城守卫战：塔防玩法（src/td）。
+        game: fileURLToPath(new URL('./index.html', import.meta.url)),
+        // 原版城镇建造器挪到 /city.html。
+        city: fileURLToPath(new URL('./city.html', import.meta.url)),
         gallery: fileURLToPath(new URL('./gallery/index.html', import.meta.url)),
         // Moving in from the old address, yaoderek.github.io/littlecity (src/app/move.ts).
         move: fileURLToPath(new URL('./move.html', import.meta.url)),
-        // 小城守卫战：塔防玩法（src/td）。
-        td: fileURLToPath(new URL('./td.html', import.meta.url)),
       },
     },
   },

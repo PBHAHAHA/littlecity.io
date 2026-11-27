@@ -12,8 +12,8 @@ import { loadModule, parseArgs } from './lib/vite.mjs';
 
 const { positional } = parseArgs(process.argv.slice(2));
 const out = positional[0];
-if (!out || !fs.existsSync(path.join(out, 'index.html'))) {
-  console.error('usage: npm run seo -- <built site dir> (the folder vite build wrote, with index.html in it)');
+if (!out || !fs.existsSync(path.join(out, 'city.html'))) {
+  console.error('usage: npm run seo -- <built site dir> (the folder vite build wrote, with city.html in it)');
   process.exit(1);
 }
 
@@ -21,9 +21,9 @@ const { mod, close } = await loadModule('/tools/seo/site.ts');
 try {
   // The game's own page in every language (English stays index.html, the others /<lang>/index.html),
   // then the about and guide pages in every language, then the 404.
-  const home = path.join(out, 'index.html');
+  const home = path.join(out, 'city.html');
   const index = fs.readFileSync(home, 'utf8');
-  if (!/<!-- seo:data[^>]*-->/.test(index)) throw new Error('index.html has lost its <!-- seo:data --> marker');
+  if (!/<!-- seo:data[^>]*-->/.test(index)) throw new Error('city.html has lost its <!-- seo:data --> marker');
   const pages = [...mod.homePages(index), ...mod.sitePages()];
   for (const p of pages) {
     const file = path.join(out, p.file);

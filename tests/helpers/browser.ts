@@ -29,13 +29,21 @@ export interface App {
 }
 
 /**
+ * The root address is the tower-defence game now; the city lives at /city.html. Every test written against
+ * the city's root ("/", "/?seed=7", "/#t=...") opens the city, so the root is mapped here, once.
+ */
+export function cityPath(path: string): string {
+  return path.replace(/^\/(?=[?#]|$)/, '/city.html');
+}
+
+/**
  * The app's pages open in summer under a clear sky, held (seasons, design section 13a), so a test
  * sees the town it was written against however long it runs. A path that names a season keeps it.
  */
 export function pinCalendar(path: string): string {
   const [head, hash = ''] = path.split('#') as [string, string?];
   const [route, query = ''] = head.split('?') as [string, string?];
-  if (route !== '/' && route !== '/index.html') return path;
+  if (route !== '/city.html') return path;
   const params = new URLSearchParams(query);
   if (!params.has('season')) params.set('season', 'summer');
   if (!params.has('weather')) params.set('weather', 'clear');
@@ -58,8 +66,8 @@ export async function startApp(): Promise<App> {
   return {
     url: server.url,
     browser,
-    async open(path = '/', opts = {}) {
-      const opened = (await openPage(browser, server.url + pinCalendar(path), opts)) as { page: Page; errors: string[] };
+    async open(path = '/city.html', opts = {}) {
+      const opened = (await openPage(browser, server.url + pinCalendar(cityPath(path)), opts)) as { page: Page; errors: string[] };
       // A page opened in a test closes when the test ends: a living town draws every frame, and the
       // pages of earlier tests left open starve the later ones of CPU and GPU (a touch stroke then
       // landed after the test had looked). A page opened in beforeAll is the file's to close.

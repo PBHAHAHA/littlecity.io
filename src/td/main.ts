@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 @/render/index 的 createTownView，@/life 的 signals/runtime/season，@/resolve 的解析器，./sim、./view（含 portrait 头像烘焙）、./hud 全部
- * [OUTPUT]: 无导出；td.html 的入口脚本，启动整局游戏
+ * [OUTPUT]: 无导出；index.html（根路径）的入口脚本，启动整局游戏
  * [POS]: td 模块的总控：关卡 → 引擎世界 → 每帧 sim.step → drawer.sync → view.render → overlay/hud
  *        玩家输入在这里被翻译成 sim 命令；交互模式（选塔位/设集结/放技能）也只在这里
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

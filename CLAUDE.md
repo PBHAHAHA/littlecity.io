@@ -13,9 +13,9 @@ public/ - 静态资源（音乐、图标、指南图）
 </directory>
 
 <config>
-index.html - 原作城镇建造器入口
-td.html - 塔防入口（npm run dev 后访问 /td.html）
-vite.config.ts - 多页面构建：app、gallery、move、td
+index.html - 根路径 / 的入口：小城守卫战（塔防，src/td）
+city.html - 原作城镇建造器入口（/city.html）
+vite.config.ts - 多页面构建：game（index.html）、city、gallery、move
 eslint.config.js - 纯度禁令 + 分层导入规则（td 在最后一层）
 vitest.config.ts - unit / e2e 两个项目
 </config>

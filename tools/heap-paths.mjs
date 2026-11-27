@@ -17,7 +17,7 @@ const browser = await chromium.launch({ headless: true, args: ['--ignore-gpu-blo
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  await page.goto(`${server.url}/index.html${flags.query ? `?${flags.query}` : ''}`, { waitUntil: 'load' });
+  await page.goto(`${server.url}/city.html${flags.query ? `?${flags.query}` : ''}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__lc !== undefined, null, { timeout: 120_000 });
   await page.waitForTimeout(seconds * 1000);
   const blocks = await page.evaluate(() => window.__lc.world().blocks.size);

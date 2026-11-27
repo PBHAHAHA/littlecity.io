@@ -20,6 +20,6 @@ hud/: DOM 界面层（资源条、技能、径向菜单、卡片、样式），�
 ## 依赖规则
 - 层级：td 位于 eslint LAYERS 最后一层（与 ui、app 同级），可引用任何模块。
 - sim/ 只能引用 sim/ 内部；view/ 读 sim 不写 sim；hud/ 只读 sim，通过回调把意图交给 main。
-- 入口：根目录 td.html，vite.config.ts 的 `td` input。
+- 入口：根目录 index.html（根路径 /），vite.config.ts 的 `game` input；原版城镇在 city.html。
 
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
