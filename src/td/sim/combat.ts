@@ -35,13 +35,16 @@ export function splashAt(s: Sim, x: number, z: number, radius: number, amount: n
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- *  塔：挑"走得最远"的敌人 —— Kingdom Rush 的默认目标
+ *  塔：挑"离镇门最近"的敌人 —— Kingdom Rush 的默认目标
+ *  多条路线长度不一，比的是"还剩多远"，而不是"走了多远"
  * ────────────────────────────────────────────────────────────────────────── */
+const toGate = (s: Sim, e: Enemy): number => s.level.routes[e.route]!.path.length - e.dist;
+
 function firstInRange(s: Sim, x: number, z: number, range: number): Enemy | null {
   let best: Enemy | null = null;
   for (const e of s.enemies) {
     if (!isAlive(e) || Math.hypot(e.x - x, e.z - z) > range) continue;
-    if (!best || e.dist > best.dist) best = e;
+    if (!best || toGate(s, e) < toGate(s, best)) best = e;
   }
   return best;
 }
@@ -67,7 +70,7 @@ function fire(s: Sim, t: Tower, e: Enemy): void {
 }
 
 function leadPoint(s: Sim, e: Enemy, ahead: number): [number, number] {
-  const p = pointAt(s.level.path, e.dist + ahead, e.lane);
+  const p = pointAt(s.level.routes[e.route]!.path, e.dist + ahead, e.lane);
   return [p.x, p.z];
 }
 

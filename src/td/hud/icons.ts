@@ -92,6 +92,7 @@ export const ICON = {
   fast: svg('<path d="M5 8l10 8-10 8zM16 8l10 8-10 8z" fill="#ffd96e"/>'),
   restart: svg('<path d="M25 16a9 9 0 11-3-6.7"/><path d="M23 4v6h-6"/>'),
   book: svg('<path d="M4 7c5-2 9-2 12 1v19c-3-3-7-3-12-1z" fill="#f3e8d0"/><path d="M28 7c-5-2-9-2-12 1v19c3-3 7-3 12-1z" fill="#d9e3a4"/><path d="M8 12c2-.6 4-.6 5 0M19 12c1-.6 3-.6 5 0"/>'),
+  map: svg('<path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3z" fill="#d9e3a4"/><path d="M12 5v19M20 8v19" stroke-width="1.4"/><path d="M21.5 12l3 3M24.5 12l-3 3" stroke="#e56b58" stroke-width="2"/>'),
   star: svg('<path d="M16 3l4 8.5 9 1.2-6.6 6.2 1.7 9L16 23.5 7.9 28l1.7-9L3 12.7l9-1.2z" fill="#ffd96e"/>'),
 } as const;
 

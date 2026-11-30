@@ -104,6 +104,8 @@ body { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; 
 .td-dialog p { margin: 8px 0; }
 .td-dialog ul { text-align: left; padding-left: 20px; margin: 10px 0 16px; opacity: 0.8; font-size: 13px; }
 .td-go { font-size: 18px; padding: 8px 26px; margin-top: 8px; background: var(--pick); border-color: var(--ink); }
+.td-go.td-plain { background: transparent; font-size: 15px; }
+.td-actions { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
 .td-stars { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
 .td-star svg { width: 48px; height: 48px; }
 .td-star:not(.on) { filter: grayscale(1); opacity: 0.35; }

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖 @/gen/mesh 的 MeshBuilder/PATTERN，@/core/mat4 的变换，@/life/api 的 LifeStage/InstanceHandle，../sim/level 的 Level（portal 坐标）
- * [OUTPUT]: 对外提供 spawnPortal(stage, level, y0) → { spin(clock), release }，PORTAL_R 门洞半径
+ * [INPUT]: 依赖 @/gen/mesh 的 MeshBuilder/PATTERN，@/core/mat4 的变换，@/life/api 的 LifeStage/InstanceHandle，../sim/levels 的 Level（各路线的 portal 坐标）
+ * [OUTPUT]: 对外提供 spawnPortals(stage, level, y0) → { spin(clock), release }，PORTAL_R 门洞半径
  * [POS]: td/view 的出怪口：立在路尽头的石环 + 旋转的紫色漩涡 + 焦土地面，敌人从漩涡背后走出来，像是从虫洞里钻出
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -8,7 +8,7 @@
 import { compose, rotationY, rotationZ, scaling, translation, type Mat4 } from '@/core/mat4';
 import { MeshBuilder, PATTERN, type MeshData } from '@/gen/mesh';
 import type { InstanceHandle, LifeStage } from '@/life/api';
-import type { Level } from '../sim/level';
+import type { Level } from '../sim/levels';
 
 /* ──────────────────────────────────────────────────────────────────────────
  *  几何约定
@@ -90,8 +90,16 @@ export interface Portal {
   release(): void;
 }
 
-export function spawnPortal(stage: LifeStage, level: Level, y0: number): Portal {
-  const [x, z] = level.portal;
+/** 一条路线一个虫洞 */
+export function spawnPortals(stage: LifeStage, level: Level, y0: number): Portal {
+  const all = level.routes.map((r) => spawnPortal(stage, r.portal, y0));
+  return {
+    spin: (clock) => all.forEach((p) => p.spin(clock)),
+    release: () => all.forEach((p) => p.release()),
+  };
+}
+
+function spawnPortal(stage: LifeStage, [x, z]: readonly [number, number], y0: number): Portal {
   const cy = y0 + PORTAL_R + 0.05;
   const hold: Mat4 = compose(translation(x, cy, z), STAND);
   const handles: InstanceHandle[] = [

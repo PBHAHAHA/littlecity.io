@@ -29,10 +29,12 @@ const ENEMY_BLURB: Readonly<Record<EnemyKind, string>> = {
   runner: '腿脚飞快，不爱打架，只想一口气冲进镇子。',
   brute: '披着厚甲的斧头壮汉，箭射在身上只是挠痒痒，用魔法收拾他。',
   shaman: '举着火把的巫师，自带魔抗，物理攻击更管用。',
+  warden: '从头武装到脚的重甲兵，箭和炮弹几乎打不穿，只有魔法能让他弯腰。',
+  berserker: '红了眼的狂战士，冲得快又扛得住，谁拦在路上就砍谁。',
   chief: '蛮族的首领，号称一人顶一个营。放倒他，镇子才真正安全。',
 };
 
-const ENEMY_ORDER: readonly EnemyKind[] = ['raider', 'runner', 'brute', 'shaman', 'chief'];
+const ENEMY_ORDER: readonly EnemyKind[] = ['raider', 'runner', 'brute', 'shaman', 'warden', 'berserker', 'chief'];
 
 function enemy(kind: EnemyKind): CodexEntry {
   const e = ENEMIES[kind];

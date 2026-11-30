@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 无依赖，纯几何
  * [OUTPUT]: 对外提供 Path 类型、makePath（Chaikin 平滑 + 累积弧长）、pointAt、nearestOnPath、roadCells
- * [POS]: td/sim 的道路几何，被 level.ts 定义关卡、sim.ts 推进敌人、view/town.ts 铺路
+ * [POS]: td/sim 的道路几何，被 levels/ 定义关卡、sim.ts 推进敌人、view/town.ts 铺路
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 

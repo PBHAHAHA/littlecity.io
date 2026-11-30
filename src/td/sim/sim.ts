@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 ./state、./combat、./path、./data
+ * [INPUT]: 依赖 ./state、./combat、./path、./data、./levels
  * [OUTPUT]: 对外提供 step（推进一帧）、玩家命令 build/upgrade/sell/setRally/callWave/cast、canRally、earlyBonus、stars
  * [POS]: td/sim 的总调度。外界只通过这些函数改变一局游戏；纯函数式风格，无 DOM 无时钟，可单测可重放
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -7,8 +7,9 @@
 
 import { stepEnemyFights, stepShots, stepSoldiers, stepTowers } from './combat';
 import { ENEMIES, SELL_RATE, SOLDIERS, SPELLS, TOWERS, towerSpent, type SpellKind, type TowerKind } from './data';
-import { nearestOnPath, pointAt } from './path';
-import { isAlive, rng, type Sim, type Soldier } from './state';
+import { nearestRoad } from './levels';
+import { pointAt } from './path';
+import { isAlive, rng, type Sim, type Soldier, type Spawn } from './state';
 
 /* ──────────────────────────────────────────────────────────────────────────
  *  一帧 = 波次 → 敌人行走 → 近战 → 士兵 → 塔 → 弹道 → 结算
@@ -28,7 +29,7 @@ export function step(s: Sim, dt: number): void {
 }
 
 function stepWaves(s: Sim, dt: number): void {
-  while (s.queue.length > 0 && s.queue[0]!.at <= s.time) spawn(s, s.queue.shift()!.kind);
+  while (s.queue.length > 0 && s.queue[0]!.at <= s.time) spawn(s, s.queue.shift()!);
   if (s.wave >= s.level.waves.length || s.queue.length > 0) return;
   s.waveTimer -= dt;
   if (s.waveTimer <= 0) startWave(s);
@@ -37,7 +38,7 @@ function stepWaves(s: Sim, dt: number): void {
 function startWave(s: Sim): void {
   const at = s.time;
   for (const g of s.level.waves[s.wave]!.groups) {
-    for (let i = 0; i < g.count; i++) s.queue.push({ at: at + g.delay + i * g.gap, kind: g.kind });
+    for (let i = 0; i < g.count; i++) s.queue.push({ at: at + g.delay + i * g.gap, kind: g.kind, route: g.route });
   }
   s.queue.sort((a, b) => a.at - b.at);
   s.events.push({ e: 'wave', index: s.wave });
@@ -45,18 +46,17 @@ function startWave(s: Sim): void {
   s.waveTimer = s.level.waveGap;
 }
 
-function spawn(s: Sim, kind: keyof typeof ENEMIES): void {
+function spawn(s: Sim, { kind, route }: Spawn): void {
   const info = ENEMIES[kind];
   const lane = kind === 'chief' ? 0 : (rng(s) - 0.5) * 1.1;
-  const p = pointAt(s.level.path, 0, lane);
+  const p = pointAt(s.level.routes[route]!.path, 0, lane);
   s.enemies.push({
-    id: s.nextId++, kind, hp: info.hp, maxHp: info.hp, dist: 0, lane,
+    id: s.nextId++, kind, route, hp: info.hp, maxHp: info.hp, dist: 0, lane,
     x: p.x, z: p.z, heading: p.heading, blocker: -1, atk: 0.5, dead: -1, fighting: false,
   });
 }
 
 function walkEnemies(s: Sim, dt: number): void {
-  const path = s.level.path;
   for (const e of s.enemies) {
     if (!isAlive(e)) {
       e.dead += dt;
@@ -64,6 +64,7 @@ function walkEnemies(s: Sim, dt: number): void {
     }
     if (e.fighting) continue;
     e.dist += ENEMIES[e.kind].speed * dt;
+    const path = s.level.routes[e.route]!.path;
     const p = pointAt(path, e.dist, e.lane);
     [e.x, e.z, e.heading] = [p.x, p.z, p.heading];
     if (e.dist < path.length) continue;
@@ -87,7 +88,8 @@ export function build(s: Sim, slot: number, kind: TowerKind): boolean {
   if (s.towers[slot] || s.gold < cost) return false;
   s.gold -= cost;
   const [x, z] = s.level.slots[slot]!;
-  const near = pointAt(s.level.path, nearestOnPath(s.level.path, x, z).dist);
+  const road = nearestRoad(s.level.routes, x, z);
+  const near = pointAt(s.level.routes[road.route]!.path, road.dist);
   s.towers[slot] = { slot, kind, level: 0, cd: 0.4, rallyX: near.x, rallyZ: near.z, aim: 0, firedAt: -9 };
   if (kind === 'barracks') musterSoldiers(s, slot);
   s.events.push({ e: 'build', slot });
@@ -121,7 +123,7 @@ export function canRally(s: Sim, slot: number, x: number, z: number): boolean {
   const t = s.towers[slot];
   if (!t || t.kind !== 'barracks') return false;
   const [sx, sz] = s.level.slots[slot]!;
-  return Math.hypot(x - sx, z - sz) <= TOWERS.barracks.levels[t.level]!.range && nearestOnPath(s.level.path, x, z).gap < 1.6;
+  return Math.hypot(x - sx, z - sz) <= TOWERS.barracks.levels[t.level]!.range && nearestRoad(s.level.routes, x, z).gap < 1.6;
 }
 
 export function setRally(s: Sim, slot: number, x: number, z: number): boolean {

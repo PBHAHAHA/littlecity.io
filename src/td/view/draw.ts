@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 ./art 的网格工厂、./body 的小人、./portal 的虫洞、./town 的 groundY，@/life/fx 的特效池，@/life/motion/pose 的矩阵工具
+ * [INPUT]: 依赖 ./art 的网格工厂、./body 的小人、./portal 的虫洞（每条路线一个）、./town 的 groundY，@/life/fx 的特效池，@/life/motion/pose 的矩阵工具
  * [OUTPUT]: 对外提供 createDrawer(stage, level) → { sync(sim, dt), showRally(x, z | null), dispose }
  * [POS]: td/view 的同步器：每帧把 Sim 的扁平数据对齐成舞台上的实例（塔、小人、弹道、特效、虫洞），按 id 增删；树等景物开局一次摆好
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -11,11 +11,11 @@ import type { InstanceHandle, LifeStage, SpawnSpec } from '@/life/api';
 import { fxOf } from '@/life/fx/fx';
 import { fly, place } from '@/life/motion/pose';
 import { ARCHER_SCALE, ENEMIES, SOLDIER_SCALE, TOWER_SCALE, type TowerKind } from '../sim/data';
-import type { Level } from '../sim/level';
+import type { Level } from '../sim/levels';
 import { isAlive, type Enemy, type Shot, type ShotKind, type Sim, type Soldier, type Tower } from '../sim/state';
 import { arrowMesh, boltMesh, bombMesh, crystalMesh, flagMesh, meteorMesh, padMesh, towerMesh } from './art';
 import { archerBody, raiderBody, soldierBody, TABARD, type Body } from './body';
-import { spawnPortal } from './portal';
+import { spawnPortals } from './portal';
 import { groundY } from './town';
 import { spawnTrees } from './trees';
 
@@ -58,7 +58,7 @@ export function createDrawer(stage: LifeStage, level: Level): Drawer {
   const y0 = groundY();
   const pad = padMesh();
   const pads = level.slots.map(([x, z]) => stage.spawnMesh(pad, place(x, y0, z, 0.3, TOWER_SCALE, TOWER_SCALE, TOWER_SCALE)));
-  const portal = spawnPortal(stage, level, y0);
+  const portal = spawnPortals(stage, level, y0);
   const trees = spawnTrees(stage, level);
   const towers = new Map<number, DrawnTower>();
   const enemies = new Map<number, { body: Body; phase: number }>();
@@ -157,7 +157,7 @@ export function createDrawer(stage: LifeStage, level: Level): Drawer {
       if (!rec) {
         const info = ENEMIES[e.kind];
         enemies.set(e.id, (rec = { body: raiderBody(stage, e.id * 13 + 5, info.costume, info.gear, info.scale), phase: e.id * 0.37 }));
-        const [px, pz] = level.portal;
+        const [px, pz] = level.routes[e.route]!.portal;
         puffs(POP, px - 0.3, y0, pz, 0.9, 3);
       }
       if (draw) poseEnemy(e, rec, dt);

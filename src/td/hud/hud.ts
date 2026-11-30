@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖 ./icons 的 ICON，./dom 的 h，./codex 的 createCodex，../sim 的 Sim/SPELLS/earlyBonus/stars/CodexId
- * [OUTPUT]: 对外提供 createHud(root, handlers) → { codex, update(sim, ui), toast(text), brief(onStart), end(sim) }，HudState 类型
- * [POS]: td/hud 的常驻界面：左上资源条、右上图鉴/速度/暂停/重开、左下技能、右下"开战"按钮、开场与结算卡片、最上层的图鉴弹窗
+ * [OUTPUT]: 对外提供 createHud(root, handlers) → { codex, update(sim, ui), toast(text), brief(sim, onStart), leave(onClose), end(sim, onAgain) }，HudState 类型
+ * [POS]: td/hud 的常驻界面：左上资源条、右上回地图/图鉴/速度/暂停/重开、左下技能、右下"开战"按钮、开场/回地图确认/结算卡片、最上层的图鉴弹窗
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -19,6 +19,10 @@ export interface HudHandlers {
   speed(): void;
   pause(): void;
   restart(): void;
+  /** 回战役地图（整页重载） */
+  toMap(): void;
+  /** 地图按钮：打开"回地图？"确认卡 */
+  leave(): void;
   /** 图鉴头像（PNG dataURL） */
   portrait(id: CodexId): string;
   /** 图鉴开/关：main 据此暂停与恢复战局 */
@@ -57,16 +61,19 @@ function controls(root: HTMLElement, hd: HudHandlers, openCodex: () => void) {
   const speed = h('button', 'td-btn', `${ICON.fast}<span>1×</span>`);
   const pause = h('button', 'td-btn', ICON.pause);
   const again = h('button', 'td-btn', ICON.restart);
+  const map = h('button', 'td-btn', ICON.map);
   const book = h('button', 'td-btn', ICON.book);
   speed.title = '加速 (F)';
   pause.title = '暂停 (空格)';
   again.title = '重新开始';
+  map.title = '战役地图';
   book.title = '图鉴 (C)';
   speed.onclick = hd.speed;
   pause.onclick = hd.pause;
   again.onclick = hd.restart;
+  map.onclick = hd.leave;
   book.onclick = openCodex;
-  box.append(book, speed, pause, again);
+  box.append(map, book, speed, pause, again);
   root.append(box);
   return (ui: HudState): void => {
     speed.querySelector('span')!.textContent = `${ui.speed}×`;
@@ -115,19 +122,31 @@ function gateButton(root: HTMLElement, hd: HudHandlers) {
   };
 }
 
+interface Action {
+  label: string;
+  run: () => void;
+  /** 次要按钮：不抢主按钮的黄 */
+  plain?: boolean;
+}
+
 function cardLayer(root: HTMLElement) {
   const veil = h('div', 'td-veil');
   veil.hidden = true;
   root.append(veil);
-  return (html: string, button: string, onClick: () => void): void => {
+  return (html: string, actions: readonly Action[], extra?: HTMLElement): void => {
     veil.replaceChildren();
     const card = h('div', 'td-card td-dialog', html);
-    const go = h('button', 'td-btn td-go', button);
-    go.onclick = () => {
-      veil.hidden = true;
-      onClick();
-    };
-    card.append(go);
+    if (extra) card.append(extra);
+    const row = h('div', 'td-actions');
+    for (const a of actions) {
+      const b = h('button', `td-btn td-go${a.plain ? ' td-plain' : ''}`, a.label);
+      b.onclick = () => {
+        veil.hidden = true;
+        a.run();
+      };
+      row.append(b);
+    }
+    card.append(row);
     veil.append(card);
     veil.hidden = false;
   };
@@ -159,20 +178,20 @@ export function createHud(root: HTMLElement, hd: HudHandlers) {
     },
     brief(s: Sim, onStart: () => void): void {
       card(
-        `<h1>小城守卫战</h1><h2>${s.level.name}</h2><p>蛮族从东北的林子里杀来了！<br>在路边的空地上造塔，守住镇子。</p>
+        `<h1>小城守卫战</h1><h2>第 ${s.level.id} 关 · ${s.level.name}</h2><p>${s.level.brief}</p>
          <ul><li>点空地：建造弓箭塔 / 兵营 / 法师塔 / 炮台</li><li>点塔：升级、出售、设置集结点</li><li>画面固定，整条路都在屏幕里 · 空格暂停 · F 加速 · 1/2 技能</li></ul>`,
-        '开始防守',
-        onStart,
+        [{ label: '开始防守', run: onStart }, { label: '回到地图', run: hd.toMap, plain: true }],
       );
+    },
+    leave(onClose: () => void): void {
+      card(`<h1>回到地图？</h1><p>这一局的进度不会保留。</p>`, [{ label: '继续战斗', run: onClose }, { label: '回到地图', run: hd.toMap, plain: true }]);
     },
     end(s: Sim, onAgain: () => void): void {
       const n = stars(s);
       const starRow = [0, 1, 2].map((i) => `<span class="td-star${i < n ? ' on' : ''}">${ICON.star}</span>`).join('');
-      card(
-        s.status === 'won' ? `<h1>胜利！</h1><div class="td-stars">${starRow}</div><p>剩余生命 ${s.lives}，镇子保住了。</p>` : `<h1>镇子失守</h1><p>蛮族冲进了镇子……再试一次？</p>`,
-        '再来一局',
-        onAgain,
-      );
+      const map: Action = { label: '回到地图', run: hd.toMap };
+      if (s.status !== 'won') return card(`<h1>镇子失守</h1><p>蛮族冲进了镇子……再试一次？</p>`, [{ label: '再来一局', run: onAgain }, { ...map, plain: true }]);
+      card(`<h1>胜利！</h1><div class="td-stars">${starRow}</div><p>剩余生命 ${s.lives}，镇子保住了。</p>`, [map, { label: '再来一局', run: onAgain, plain: true }]);
     },
   };
 }

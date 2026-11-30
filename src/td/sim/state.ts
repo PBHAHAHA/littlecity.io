@@ -1,12 +1,12 @@
 /**
- * [INPUT]: 依赖 ./data 的类型与 START，依赖 ./level 的 Level
+ * [INPUT]: 依赖 ./data 的类型，依赖 ./levels 的 Level
  * [OUTPUT]: 对外提供 Sim/Enemy/Soldier/Tower/Shot/SimEvent 类型、createSim、rng、alive 工具
  * [POS]: td/sim 的状态定义。整局游戏 = 一个 Sim 对象；view 只读它，sim.ts/combat.ts 只写它
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
-import { START, type DamageType, type EnemyKind, type SpellKind, type TowerKind } from './data';
-import type { Level } from './level';
+import { type DamageType, type EnemyKind, type SpellKind, type TowerKind } from './data';
+import type { Level } from './levels';
 
 /* ──────────────────────────────────────────────────────────────────────────
  *  实体：全部是扁平数据，id 自增永不复用 —— view 用 id 对齐自己的实例
@@ -15,6 +15,8 @@ import type { Level } from './level';
 export interface Enemy {
   id: number;
   kind: EnemyKind;
+  /** 走的路线（Level.routes 的下标） */
+  route: number;
   hp: number;
   maxHp: number;
   dist: number;
@@ -94,6 +96,7 @@ export type SimEvent =
 export interface Spawn {
   at: number;
   kind: EnemyKind;
+  route: number;
 }
 
 export interface Sim {
@@ -121,8 +124,8 @@ export function createSim(level: Level): Sim {
   return {
     level,
     time: 0,
-    gold: START.gold,
-    lives: START.lives,
+    gold: level.gold,
+    lives: level.lives,
     wave: 0,
     waveTimer: Infinity,
     queue: [],
